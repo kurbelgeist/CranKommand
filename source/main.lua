@@ -37,6 +37,8 @@ local score = 0
 local wave = 1
 local highScore = 0
 local newRecord = false
+local gameOverFrames = 0      -- A is fire too: game over ignores it for a moment
+local cityRebuilt = false
 local gameState = "start"
 local nextBonusCityScore = BONUS_CITY_SCORE_STEP
 
@@ -460,8 +462,11 @@ function setupWave()
     interceptors = {}
     explosions = {}
 
-    -- Bonus city: revive one dead city per earned threshold
-    while score >= nextBonusCityScore do
+    -- Bonus city: revive one dead city per earned threshold. With all six
+    -- standing the bonus waits until one is lost.
+    cityRebuilt = false
+    while score >= nextBonusCityScore and countLivingCities() < #cities do
+        cityRebuilt = true
         nextBonusCityScore = nextBonusCityScore + BONUS_CITY_SCORE_STEP
         for _, city in ipairs(cities) do
             if not city.alive then
@@ -495,6 +500,7 @@ function enterGameOver()
     titleBlinkTimer = 0
     titleBlinkVisible = true
     initializeCityFragments()
+    gameOverFrames = 0
     gameState = "gameOver"
 end
 
@@ -882,6 +888,7 @@ function drawWaveIntro()
     gfx.setFont(gameFont)
     local mult = scoreMultiplier(wave)
     drawCenteredText("Score x" .. mult, 115)
+    if cityRebuilt then drawCenteredText("City rebuilt", 140) end
 end
 
 function updateWaveBonus()
@@ -950,7 +957,8 @@ function playdate.update()
         drawWaveBonus()
 
     elseif gameState == "gameOver" then
-        if playdate.buttonJustPressed(playdate.kButtonA) then
+        gameOverFrames = gameOverFrames + 1
+        if gameOverFrames > 40 and playdate.buttonJustPressed(playdate.kButtonA) then
             titleBlinkTimer = 0
             titleBlinkVisible = true
             gameState = "start"
