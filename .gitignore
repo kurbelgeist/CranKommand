@@ -1,0 +1,5 @@
+.DS_Store
+*.pdx/
+*.pdx.zip
+__pycache__/
+poser_src/
